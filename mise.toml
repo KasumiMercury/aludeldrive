@@ -1,5 +1,5 @@
 [tools]
-buf = "1.75.0"
+buf = "1.76.0"
 "cargo:tauri-cli" = "2.13.0"
 go = "1.27.4"
 "go:connectrpc.com/connect/v2/cmd/protoc-gen-connect-go" = "2.0.2"
