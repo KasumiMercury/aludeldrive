@@ -7,7 +7,7 @@ license.workspace = true
 [dependencies]
 buffa = { version = "0.9", features = ["json"] }
 serde = { version = "1", features = ["derive"] }
-connectrpc = { version = "0.9", features = ["client"] }
+connectrpc = { version = "0.10", features = ["client"] }
 
 [build-dependencies]
-connectrpc-build = "0.9"
+connectrpc-build = "0.10"
