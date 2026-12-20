@@ -1,6 +1,6 @@
 [tools]
 buf = "1.76.0"
-"cargo:tauri-cli" = "2.13.0"
+"cargo:tauri-cli" = "2.13.1"
 go = "1.27.5"
 "go:connectrpc.com/connect/v2/cmd/protoc-gen-connect-go" = "2.2.0"
 "go:google.golang.org/protobuf/cmd/protoc-gen-go" = "1.36.12"
