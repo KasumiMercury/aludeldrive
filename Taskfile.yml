@@ -27,8 +27,18 @@ tasks:
     deps: [install]
     cmds:
       - pnpm --dir app build
-      - go -C server build -ldflags "-X main.version={{.VERSION}}" -o ../target/aludel ./cmd/aludel
+      - task: build:server
       - cargo build --workspace
+
+  build:server:
+    desc: Go のサーバーをビルドする
+    cmds:
+      - go -C server build -ldflags "-X main.version={{.VERSION}}" -o ../target/aludel ./cmd/aludel
+
+  build:cli:
+    desc: aludel-cli をビルドする
+    cmds:
+      - cargo build -p aludel-cli
 
   test:
     desc: Go と Rust のテストを実行する
@@ -38,7 +48,7 @@ tasks:
 
   e2e:
     desc: サーバーと CLI を通しで動かす
-    deps: [build]
+    deps: [build:server, build:cli]
     cmds:
       - bash scripts/e2e.sh {{.VERSION}}
 

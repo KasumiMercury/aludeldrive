@@ -16,6 +16,10 @@ for _ in $(seq 50); do
   sleep 0.1
 done
 
-out=$(target/debug/aludel-cli --server "http://$addr" version 2>&1)
+out=$(target/debug/aludel-cli --server "http://$addr" version 2>&1) || {
+  echo "$out"
+  cat "$dir/server.log"
+  exit 1
+}
 echo "$out"
 test "$out" = "$(printf 'client %s\nserver %s' "$version" "$version")"

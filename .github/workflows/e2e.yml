@@ -1,0 +1,44 @@
+name: e2e
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+      - id: changes
+        run: >-
+          scripts/changed.sh
+          server crates proto Cargo.toml Cargo.lock buf.yaml go.work mise.toml
+          Taskfile.yml scripts/e2e.sh
+          .github/workflows/e2e.yml scripts/changed.sh
+      - if: steps.changes.outputs.run == 'true'
+        uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
+        with:
+          install_args: go buf task
+      - if: steps.changes.outputs.run == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+            ~/.cache/golangci-lint
+          key: go-${{ runner.os }}-${{ hashFiles('server/go.sum', 'mise.toml') }}-${{ github.run_id }}
+          restore-keys: |
+            go-${{ runner.os }}-${{ hashFiles('server/go.sum', 'mise.toml') }}-
+            go-${{ runner.os }}-
+      - if: steps.changes.outputs.run == 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - if: steps.changes.outputs.run == 'true'
+        run: task e2e
