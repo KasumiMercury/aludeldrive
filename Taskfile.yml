@@ -12,9 +12,10 @@ tasks:
       - pnpm install --frozen-lockfile
 
   gen:
-    desc: Protobuf の定義から Go のコードを生成する
+    desc: Protobuf の定義と SQL から Go のコードを生成する
     cmds:
       - buf generate
+      - sqlc generate -f server/sqlc.yaml
 
   lint:
     desc: Protobuf の定義を検査する

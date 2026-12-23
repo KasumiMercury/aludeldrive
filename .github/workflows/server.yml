@@ -24,7 +24,7 @@ jobs:
         uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
         with:
           install_args: >-
-            go buf golangci-lint
+            go buf golangci-lint sqlc
             go:google.golang.org/protobuf/cmd/protoc-gen-go
             go:connectrpc.com/connect/v2/cmd/protoc-gen-connect-go
       - if: steps.changes.outputs.run == 'true'
@@ -43,6 +43,7 @@ jobs:
           buf lint
           buf format --diff --exit-code
           buf generate
+          sqlc generate -f server/sqlc.yaml
           test -z "$(git status --porcelain)"
       - if: steps.changes.outputs.run == 'true'
         working-directory: server

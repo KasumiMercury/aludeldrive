@@ -9,16 +9,19 @@ import (
 
 	aludelv1 "github.com/KasumiMercury/aludeldrive/server/gen/aludel/v1"
 	"github.com/KasumiMercury/aludeldrive/server/gen/aludel/v1/aludelv1connect"
+	"github.com/KasumiMercury/aludeldrive/server/internal/auth"
+	"github.com/KasumiMercury/aludeldrive/server/internal/store"
 )
 
-func NewHandler(version string) http.Handler {
+func NewHandler(version string, st store.Store) http.Handler {
 	srv := connect.NewServer()
 	aludelv1connect.RegisterServerServiceHandler(srv, &serverService{version: version})
+	aludelv1connect.RegisterSessionServiceHandler(srv, sessionService{})
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, srv)
 
-	return mux
+	return auth.Require(st, mux, aludelv1connect.ServerServiceGetServerInfoProcedure)
 }
 
 type serverService struct {
@@ -30,3 +33,19 @@ func (s *serverService) GetServerInfo(context.Context, *aludelv1.GetServerInfoRe
 }
 
 var _ aludelv1connect.ServerServiceHandler = (*serverService)(nil)
+
+type sessionService struct{}
+
+func (sessionService) WhoAmI(ctx context.Context, _ *aludelv1.WhoAmIRequest) (*aludelv1.WhoAmIResponse, error) {
+	s, ok := auth.SessionFromContext(ctx)
+	if !ok {
+		return nil, connect.NewError(connect.CodeUnauthenticated, "no session")
+	}
+
+	return &aludelv1.WhoAmIResponse{
+		User:   &aludelv1.User{Id: s.UserID.String(), Name: s.UserName},
+		Device: &aludelv1.Device{Id: s.DeviceID.String(), Name: s.DeviceName},
+	}, nil
+}
+
+var _ aludelv1connect.SessionServiceHandler = sessionService{}

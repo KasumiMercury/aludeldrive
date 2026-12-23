@@ -25,6 +25,10 @@ linters:
         linters:
           - gosec
         text: G304
+      - path: internal/store/sqlite/sqlite\.go
+        linters:
+          - gosec
+        text: G304
 
 formatters:
   enable:

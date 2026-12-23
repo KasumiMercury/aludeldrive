@@ -10,8 +10,9 @@ import (
 )
 
 type Config struct {
-	Listen string `yaml:"listen"`
-	TLS    TLS    `yaml:"tls"`
+	Listen  string `yaml:"listen"`
+	DataDir string `yaml:"data_dir"`
+	TLS     TLS    `yaml:"tls"`
 }
 
 type TLS struct {
@@ -24,7 +25,7 @@ func (t TLS) Enabled() bool {
 }
 
 func Default() Config {
-	return Config{Listen: "127.0.0.1:8080", TLS: TLS{CertFile: "", KeyFile: ""}}
+	return Config{Listen: "127.0.0.1:8080", DataDir: "data", TLS: TLS{CertFile: "", KeyFile: ""}}
 }
 
 func Load(path string) (Config, error) {
@@ -47,6 +48,10 @@ func Load(path string) (Config, error) {
 
 	if cfg.TLS.Enabled() && (cfg.TLS.CertFile == "" || cfg.TLS.KeyFile == "") {
 		return Config{}, errors.New("tls: cert_file and key_file must be set together")
+	}
+
+	if cfg.DataDir == "" {
+		return Config{}, errors.New("data_dir must not be empty")
 	}
 
 	return cfg, nil
