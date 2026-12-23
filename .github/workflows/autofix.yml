@@ -31,7 +31,7 @@ jobs:
           server go.work mise.toml
           .github/workflows/autofix.yml scripts/changed.sh
       - if: steps.app.outputs.run == 'true'
-        uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
         with:
           install_args: node pnpm
       - if: steps.app.outputs.run == 'true'
@@ -52,7 +52,7 @@ jobs:
       - if: steps.rust.outputs.run == 'true'
         run: cargo fmt --all
       - if: steps.go.outputs.run == 'true'
-        uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
         with:
           install_args: go golangci-lint
       - if: steps.go.outputs.run == 'true'
