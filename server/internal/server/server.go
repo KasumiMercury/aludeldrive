@@ -18,6 +18,7 @@ func NewHandler(version string, st store.Store) http.Handler {
 	aludelv1connect.RegisterServerServiceHandler(srv, &serverService{version: version})
 	aludelv1connect.RegisterSessionServiceHandler(srv, sessionService{})
 	aludelv1connect.RegisterSpaceServiceHandler(srv, &spaceService{store: st})
+	aludelv1connect.RegisterItemServiceHandler(srv, &itemService{store: st})
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, srv)

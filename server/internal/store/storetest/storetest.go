@@ -49,6 +49,10 @@ func Seed(ctx context.Context, conn *sql.DB, expiresAt time.Time) (Account, erro
 			[]any{a.SpaceID, a.RootItemID, store.WindowsNamesRename, now},
 		},
 		{"INSERT INTO space_members (space_id, user_id, role) VALUES (?, ?, 0)", []any{a.SpaceID, a.UserID}},
+		{
+			"INSERT INTO items (id, space_id, name, name_key, kind, rev, created_at) VALUES (?, ?, '', '', ?, 0, ?)",
+			[]any{a.RootItemID, a.SpaceID, store.ItemKindFolder, now},
+		},
 	} {
 		if _, err := conn.ExecContext(ctx, q.sql, q.args...); err != nil {
 			return Account{}, err

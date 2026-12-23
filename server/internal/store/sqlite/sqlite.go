@@ -108,6 +108,52 @@ func (s *Store) GetSpace(ctx context.Context, userID, spaceID store.ID) (store.S
 	return store.Space(row), nil
 }
 
+func (s *Store) GetItem(ctx context.Context, spaceID, itemID store.ID) (store.Item, error) {
+	row, err := s.queries.GetItem(ctx, db.GetItemParams{SpaceID: spaceID, ID: itemID})
+	if errors.Is(err, sql.ErrNoRows) {
+		return store.Item{}, store.ErrNotFound
+	}
+
+	if err != nil {
+		return store.Item{}, fmt.Errorf("get item: %w", err)
+	}
+
+	return itemFromRow(row), nil
+}
+
+func (s *Store) ListChildren(ctx context.Context, spaceID, parentID store.ID, afterNameKey string, limit int) ([]store.Item, error) {
+	rows, err := s.queries.ListChildren(ctx, db.ListChildrenParams{
+		SpaceID:  spaceID,
+		ParentID: &parentID,
+		NameKey:  sql.NullString{String: afterNameKey, Valid: true},
+		Limit:    int64(limit),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list children: %w", err)
+	}
+
+	items := make([]store.Item, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, itemFromRow(db.GetItemRow(row)))
+	}
+
+	return items, nil
+}
+
+func itemFromRow(row db.GetItemRow) store.Item {
+	return store.Item{
+		ID:           row.ID,
+		SpaceID:      row.SpaceID,
+		ParentID:     row.ParentID,
+		Name:         row.Name,
+		NameKey:      row.NameKey.String,
+		OriginalName: row.OriginalName.String,
+		Kind:         row.Kind,
+		Rev:          row.Rev,
+		CreatedAt:    time.UnixMilli(row.CreatedAt),
+	}
+}
+
 func openDB(path string) (*sql.DB, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {

@@ -36,6 +36,23 @@ type Identity struct {
 	LastLoginAt sql.NullInt64
 }
 
+type Item struct {
+	ID           store.ID
+	SpaceID      store.ID
+	ParentID     *store.ID
+	Name         string
+	NameKey      sql.NullString
+	OriginalName sql.NullString
+	Kind         store.ItemKind
+	ContentHash  []byte
+	Size         sql.NullInt64
+	Mtime        sql.NullInt64
+	Rev          int64
+	ContentRev   sql.NullInt64
+	CreatedAt    int64
+	DeletedAt    sql.NullInt64
+}
+
 type Space struct {
 	ID           store.ID
 	Name         string

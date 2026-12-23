@@ -17,6 +17,8 @@ type Store interface {
 	ListUsers(ctx context.Context) ([]User, error)
 	ListSpaces(ctx context.Context, userID ID) ([]Space, error)
 	GetSpace(ctx context.Context, userID, spaceID ID) (Space, error)
+	GetItem(ctx context.Context, spaceID, itemID ID) (Item, error)
+	ListChildren(ctx context.Context, spaceID, parentID ID, afterNameKey string, limit int) ([]Item, error)
 }
 
 type Session struct {
@@ -51,6 +53,25 @@ type WindowsNames int64
 const (
 	WindowsNamesAllow  WindowsNames = 0
 	WindowsNamesRename WindowsNames = 1
+)
+
+type Item struct {
+	ID           ID
+	SpaceID      ID
+	ParentID     *ID
+	Name         string
+	NameKey      string
+	OriginalName string
+	Kind         ItemKind
+	Rev          int64
+	CreatedAt    time.Time
+}
+
+type ItemKind int64
+
+const (
+	ItemKindFile   ItemKind = 0
+	ItemKindFolder ItemKind = 1
 )
 
 type ID struct{ uuid.UUID }

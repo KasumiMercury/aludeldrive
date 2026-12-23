@@ -23,3 +23,15 @@ SELECT s.id, s.name, s.root_item_id, s.rev, s.windows_names
 FROM spaces s
 JOIN space_members m ON m.space_id = s.id
 WHERE m.user_id = ? AND s.id = ?;
+
+-- name: GetItem :one
+SELECT id, space_id, parent_id, name, name_key, original_name, kind, rev, created_at
+FROM items
+WHERE space_id = ? AND id = ? AND deleted_at IS NULL;
+
+-- name: ListChildren :many
+SELECT id, space_id, parent_id, name, name_key, original_name, kind, rev, created_at
+FROM items
+WHERE space_id = ? AND parent_id = ? AND name_key > ? AND deleted_at IS NULL
+ORDER BY name_key
+LIMIT ?;

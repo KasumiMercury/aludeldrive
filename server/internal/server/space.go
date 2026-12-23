@@ -38,31 +38,40 @@ func (s *spaceService) ListSpaces(ctx context.Context, _ *aludelv1.ListSpacesReq
 }
 
 func (s *spaceService) GetSpace(ctx context.Context, req *aludelv1.GetSpaceRequest) (*aludelv1.GetSpaceResponse, error) {
-	session, err := requireSession(ctx)
+	space, err := requireSpace(ctx, s.store, req.GetId())
 	if err != nil {
 		return nil, err
-	}
-
-	id, err := store.ParseID(req.GetId())
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid space id")
-	}
-
-	space, err := s.store.GetSpace(ctx, session.UserID, id)
-	if errors.Is(err, store.ErrNotFound) {
-		return nil, connect.NewError(connect.CodePermissionDenied, "no access to the space")
-	}
-
-	if err != nil {
-		slog.ErrorContext(ctx, "get space", "error", err)
-
-		return nil, connect.NewError(connect.CodeInternal, "could not get the space")
 	}
 
 	return &aludelv1.GetSpaceResponse{Space: spaceMessage(space)}, nil
 }
 
 var _ aludelv1connect.SpaceServiceHandler = (*spaceService)(nil)
+
+func requireSpace(ctx context.Context, st store.Store, rawID string) (store.Space, error) {
+	session, err := requireSession(ctx)
+	if err != nil {
+		return store.Space{}, err
+	}
+
+	id, err := store.ParseID(rawID)
+	if err != nil {
+		return store.Space{}, connect.NewError(connect.CodeInvalidArgument, "invalid space id")
+	}
+
+	space, err := st.GetSpace(ctx, session.UserID, id)
+	if errors.Is(err, store.ErrNotFound) {
+		return store.Space{}, connect.NewError(connect.CodePermissionDenied, "no access to the space")
+	}
+
+	if err != nil {
+		slog.ErrorContext(ctx, "get space", "error", err)
+
+		return store.Space{}, connect.NewError(connect.CodeInternal, "could not get the space")
+	}
+
+	return space, nil
+}
 
 func spaceMessage(s store.Space) *aludelv1.Space {
 	return &aludelv1.Space{

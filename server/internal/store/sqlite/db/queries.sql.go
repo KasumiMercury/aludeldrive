@@ -44,6 +44,46 @@ func (q *Queries) FindSession(ctx context.Context, arg FindSessionParams) (FindS
 	return i, err
 }
 
+const getItem = `-- name: GetItem :one
+SELECT id, space_id, parent_id, name, name_key, original_name, kind, rev, created_at
+FROM items
+WHERE space_id = ? AND id = ? AND deleted_at IS NULL
+`
+
+type GetItemParams struct {
+	SpaceID store.ID
+	ID      store.ID
+}
+
+type GetItemRow struct {
+	ID           store.ID
+	SpaceID      store.ID
+	ParentID     *store.ID
+	Name         string
+	NameKey      sql.NullString
+	OriginalName sql.NullString
+	Kind         store.ItemKind
+	Rev          int64
+	CreatedAt    int64
+}
+
+func (q *Queries) GetItem(ctx context.Context, arg GetItemParams) (GetItemRow, error) {
+	row := q.db.QueryRowContext(ctx, getItem, arg.SpaceID, arg.ID)
+	var i GetItemRow
+	err := row.Scan(
+		&i.ID,
+		&i.SpaceID,
+		&i.ParentID,
+		&i.Name,
+		&i.NameKey,
+		&i.OriginalName,
+		&i.Kind,
+		&i.Rev,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getSpace = `-- name: GetSpace :one
 SELECT s.id, s.name, s.root_item_id, s.rev, s.windows_names
 FROM spaces s
@@ -75,6 +115,71 @@ func (q *Queries) GetSpace(ctx context.Context, arg GetSpaceParams) (GetSpaceRow
 		&i.WindowsNames,
 	)
 	return i, err
+}
+
+const listChildren = `-- name: ListChildren :many
+SELECT id, space_id, parent_id, name, name_key, original_name, kind, rev, created_at
+FROM items
+WHERE space_id = ? AND parent_id = ? AND name_key > ? AND deleted_at IS NULL
+ORDER BY name_key
+LIMIT ?
+`
+
+type ListChildrenParams struct {
+	SpaceID  store.ID
+	ParentID *store.ID
+	NameKey  sql.NullString
+	Limit    int64
+}
+
+type ListChildrenRow struct {
+	ID           store.ID
+	SpaceID      store.ID
+	ParentID     *store.ID
+	Name         string
+	NameKey      sql.NullString
+	OriginalName sql.NullString
+	Kind         store.ItemKind
+	Rev          int64
+	CreatedAt    int64
+}
+
+func (q *Queries) ListChildren(ctx context.Context, arg ListChildrenParams) ([]ListChildrenRow, error) {
+	rows, err := q.db.QueryContext(ctx, listChildren,
+		arg.SpaceID,
+		arg.ParentID,
+		arg.NameKey,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListChildrenRow
+	for rows.Next() {
+		var i ListChildrenRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SpaceID,
+			&i.ParentID,
+			&i.Name,
+			&i.NameKey,
+			&i.OriginalName,
+			&i.Kind,
+			&i.Rev,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listIdentities = `-- name: ListIdentities :many

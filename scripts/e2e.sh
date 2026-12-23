@@ -40,6 +40,20 @@ out=$(ALUDEL_ACCESS_TOKEN=$token target/debug/aludel-cli --server "http://$addr"
 echo "$out"
 test "$out" = "$(printf 'user %s owner\ndevice %s laptop' "$user" "$device")"
 
+out=$(ALUDEL_ACCESS_TOKEN=$token target/debug/aludel-cli --server "http://$addr" ls 2>&1) || {
+  echo "$out"
+  cat "$dir/server.log"
+  exit 1
+}
+test -z "$out"
+
+if out=$(ALUDEL_ACCESS_TOKEN=$token target/debug/aludel-cli --server "http://$addr" ls missing 2>&1); then
+  echo "missing path listed: $out"
+  exit 1
+fi
+echo "$out"
+grep -q missing <<< "$out"
+
 out=$(target/aludel admin users -config "$dir/aludel.yaml")
 echo "$out"
 grep -q "^$user " <<< "$out"

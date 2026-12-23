@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package aludel.v1;
+
+import "google/protobuf/timestamp.proto";
+
+service ItemService {
+  rpc GetItem(GetItemRequest) returns (GetItemResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc ListChildren(ListChildrenRequest) returns (ListChildrenResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+enum ItemKind {
+  ITEM_KIND_UNSPECIFIED = 0;
+  ITEM_KIND_FILE = 1;
+  ITEM_KIND_FOLDER = 2;
+}
+
+message Item {
+  string id = 1;
+  string space_id = 2;
+  string parent_id = 3;
+  string name = 4;
+  string original_name = 5;
+  ItemKind kind = 6;
+  int64 rev = 10;
+  google.protobuf.Timestamp created_at = 12;
+}
+
+message GetItemRequest {
+  string space_id = 1;
+  string id = 2;
+}
+
+message GetItemResponse {
+  Item item = 1;
+}
+
+message ListChildrenRequest {
+  string space_id = 1;
+  string parent_id = 2;
+  int32 limit = 3;
+  string page_token = 4;
+}
+
+message ListChildrenResponse {
+  repeated Item items = 1;
+  string next_page_token = 2;
+}

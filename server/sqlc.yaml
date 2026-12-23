@@ -32,3 +32,14 @@ sql:
             go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ID
           - column: space_members.user_id
             go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ID
+          - column: items.id
+            go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ID
+          - column: items.space_id
+            go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ID
+          - column: items.parent_id
+            go_type:
+              import: github.com/KasumiMercury/aludeldrive/server/internal/store
+              type: ID
+              pointer: true
+          - column: items.kind
+            go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ItemKind
