@@ -176,6 +176,26 @@ func (s *Store) AddPendingOp(ctx context.Context, op store.PendingOp) error {
 	return nil
 }
 
+func (s *Store) ListPendingOps(ctx context.Context) ([]store.PendingOp, error) {
+	rows, err := s.queries.ListPendingOps(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list pending operations: %w", err)
+	}
+
+	ops := make([]store.PendingOp, 0, len(rows))
+	for _, r := range rows {
+		ops = append(ops, store.PendingOp{
+			ID:        r.ID,
+			SpaceID:   r.SpaceID,
+			Kind:      r.Kind,
+			Payload:   r.Payload,
+			CreatedAt: time.UnixMilli(r.CreatedAt),
+		})
+	}
+
+	return ops, nil
+}
+
 func (s *Store) DeletePendingOp(ctx context.Context, opID store.ID) error {
 	if err := s.queries.DeletePendingOp(ctx, opID); err != nil {
 		return fmt.Errorf("delete pending operation: %w", err)

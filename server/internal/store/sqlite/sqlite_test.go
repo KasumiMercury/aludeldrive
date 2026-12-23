@@ -339,19 +339,6 @@ func TestCreateItem(t *testing.T) {
 
 	op := addOp()
 
-	var got store.PendingOp
-
-	var createdAt int64
-	if err := st.db.QueryRowContext(ctx, "SELECT id, space_id, kind, payload, created_at FROM pending_ops").
-		Scan(&got.ID, &got.SpaceID, &got.Kind, &got.Payload, &createdAt); err != nil {
-		t.Fatal(err)
-	}
-
-	got.CreatedAt = time.UnixMilli(createdAt)
-	if got != op {
-		t.Fatalf("pending op = %+v, want %+v", got, op)
-	}
-
 	if err := st.DeletePendingOp(ctx, op.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -414,5 +401,36 @@ func TestCreateItem(t *testing.T) {
 		if used, err := st.ItemIDUsed(ctx, id); err != nil || used != want {
 			t.Fatalf("used = %v, %v; want %v", used, err, want)
 		}
+	}
+}
+
+func TestPendingOps(t *testing.T) {
+	ctx := context.Background()
+
+	st, err := Open(filepath.Join(t.TempDir(), "aludel.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = st.Close() }()
+
+	if ops, err := st.ListPendingOps(ctx); err != nil || len(ops) != 0 {
+		t.Fatalf("pending ops = %+v, %v; want none", ops, err)
+	}
+
+	space := store.NewID()
+	first := store.PendingOp{ID: store.NewID(), SpaceID: store.NewID(), Kind: 7, Payload: "broken", CreatedAt: time.UnixMilli(2)}
+	second := store.PendingOp{ID: store.NewID(), SpaceID: space, Kind: store.PendingOpCreateFolder, Payload: "{}", CreatedAt: time.UnixMilli(2)}
+	oldest := store.PendingOp{ID: store.NewID(), SpaceID: space, Kind: store.PendingOpCreateFolder, Payload: "{}", CreatedAt: time.UnixMilli(1)}
+
+	for _, op := range []store.PendingOp{second, first, oldest} {
+		if err := st.AddPendingOp(ctx, op); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	want := []store.PendingOp{oldest, first, second}
+	if ops, err := st.ListPendingOps(ctx); err != nil || !reflect.DeepEqual(ops, want) {
+		t.Fatalf("pending ops = %+v, %v; want %+v", ops, err, want)
 	}
 }

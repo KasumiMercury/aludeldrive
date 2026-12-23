@@ -335,6 +335,39 @@ func (q *Queries) ListIdentities(ctx context.Context) ([]ListIdentitiesRow, erro
 	return items, nil
 }
 
+const listPendingOps = `-- name: ListPendingOps :many
+SELECT id, space_id, kind, payload, created_at FROM pending_ops ORDER BY created_at, id
+`
+
+func (q *Queries) ListPendingOps(ctx context.Context) ([]PendingOp, error) {
+	rows, err := q.db.QueryContext(ctx, listPendingOps)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PendingOp
+	for rows.Next() {
+		var i PendingOp
+		if err := rows.Scan(
+			&i.ID,
+			&i.SpaceID,
+			&i.Kind,
+			&i.Payload,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSpaces = `-- name: ListSpaces :many
 SELECT s.id, s.name, s.root_item_id, s.rev, s.windows_names, m.role
 FROM spaces s

@@ -31,6 +31,18 @@ func newFixture(t *testing.T) fixture {
 	t.Helper()
 
 	dataDir := t.TempDir()
+	st, conn := openStore(t, dataDir)
+	space := seedSpace(t, st, conn)
+
+	return fixture{
+		store: st, conn: conn, dataDir: dataDir, space: space,
+		files: filepath.Join(dataDir, "spaces", space.ID.String(), "files"),
+	}
+}
+
+func openStore(t *testing.T, dataDir string) (*sqlite.Store, *sql.DB) {
+	t.Helper()
+
 	path := filepath.Join(dataDir, "aludel.db")
 
 	st, err := sqlite.Open(path)
@@ -47,12 +59,7 @@ func newFixture(t *testing.T) fixture {
 
 	t.Cleanup(func() { _ = conn.Close() })
 
-	space := seedSpace(t, st, conn)
-
-	return fixture{
-		store: st, conn: conn, dataDir: dataDir, space: space,
-		files: filepath.Join(dataDir, "spaces", space.ID.String(), "files"),
-	}
+	return st, conn
 }
 
 func seedSpace(t *testing.T, st store.Store, conn *sql.DB) store.Space {

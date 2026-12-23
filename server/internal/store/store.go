@@ -22,6 +22,7 @@ type Store interface {
 	ItemIDUsed(ctx context.Context, id ID) (bool, error)
 	NameTaken(ctx context.Context, spaceID, parentID ID, nameKey string) (bool, error)
 	AddPendingOp(ctx context.Context, op PendingOp) error
+	ListPendingOps(ctx context.Context) ([]PendingOp, error)
 	DeletePendingOp(ctx context.Context, opID ID) error
 	CreateItem(ctx context.Context, opID ID, item Item) (Item, error)
 }

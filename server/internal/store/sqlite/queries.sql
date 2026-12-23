@@ -45,6 +45,9 @@ SELECT COUNT(*) FROM items WHERE space_id = ? AND parent_id = ? AND name_key = ?
 -- name: AddPendingOp :exec
 INSERT INTO pending_ops (id, space_id, kind, payload, created_at) VALUES (?, ?, ?, ?, ?);
 
+-- name: ListPendingOps :many
+SELECT id, space_id, kind, payload, created_at FROM pending_ops ORDER BY created_at, id;
+
 -- name: DeletePendingOp :exec
 DELETE FROM pending_ops WHERE id = ?;
 
