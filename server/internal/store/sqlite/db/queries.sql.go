@@ -12,6 +12,107 @@ import (
 	"github.com/KasumiMercury/aludeldrive/server/internal/store"
 )
 
+const addPendingOp = `-- name: AddPendingOp :exec
+INSERT INTO pending_ops (id, space_id, kind, payload, created_at) VALUES (?, ?, ?, ?, ?)
+`
+
+type AddPendingOpParams struct {
+	ID        store.ID
+	SpaceID   store.ID
+	Kind      store.PendingOpKind
+	Payload   string
+	CreatedAt int64
+}
+
+func (q *Queries) AddPendingOp(ctx context.Context, arg AddPendingOpParams) error {
+	_, err := q.db.ExecContext(ctx, addPendingOp,
+		arg.ID,
+		arg.SpaceID,
+		arg.Kind,
+		arg.Payload,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const advanceSpaceRev = `-- name: AdvanceSpaceRev :exec
+UPDATE spaces SET rev = rev + 1 WHERE id = ?
+`
+
+func (q *Queries) AdvanceSpaceRev(ctx context.Context, id store.ID) error {
+	_, err := q.db.ExecContext(ctx, advanceSpaceRev, id)
+	return err
+}
+
+const countItemsByID = `-- name: CountItemsByID :one
+SELECT COUNT(*) FROM items WHERE id = ?
+`
+
+func (q *Queries) CountItemsByID(ctx context.Context, id store.ID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countItemsByID, id)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countItemsByNameKey = `-- name: CountItemsByNameKey :one
+SELECT COUNT(*) FROM items WHERE space_id = ? AND parent_id = ? AND name_key = ?
+`
+
+type CountItemsByNameKeyParams struct {
+	SpaceID  store.ID
+	ParentID *store.ID
+	NameKey  sql.NullString
+}
+
+func (q *Queries) CountItemsByNameKey(ctx context.Context, arg CountItemsByNameKeyParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countItemsByNameKey, arg.SpaceID, arg.ParentID, arg.NameKey)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const createItem = `-- name: CreateItem :exec
+INSERT INTO items (id, space_id, parent_id, name, name_key, original_name, kind, rev, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+`
+
+type CreateItemParams struct {
+	ID           store.ID
+	SpaceID      store.ID
+	ParentID     *store.ID
+	Name         string
+	NameKey      sql.NullString
+	OriginalName sql.NullString
+	Kind         store.ItemKind
+	Rev          int64
+	CreatedAt    int64
+}
+
+func (q *Queries) CreateItem(ctx context.Context, arg CreateItemParams) error {
+	_, err := q.db.ExecContext(ctx, createItem,
+		arg.ID,
+		arg.SpaceID,
+		arg.ParentID,
+		arg.Name,
+		arg.NameKey,
+		arg.OriginalName,
+		arg.Kind,
+		arg.Rev,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const deletePendingOp = `-- name: DeletePendingOp :exec
+DELETE FROM pending_ops WHERE id = ?
+`
+
+func (q *Queries) DeletePendingOp(ctx context.Context, id store.ID) error {
+	_, err := q.db.ExecContext(ctx, deletePendingOp, id)
+	return err
+}
+
 const findSession = `-- name: FindSession :one
 SELECT u.id AS user_id, u.name AS user_name, d.id AS device_id, d.name AS device_name
 FROM access_tokens a
@@ -85,7 +186,7 @@ func (q *Queries) GetItem(ctx context.Context, arg GetItemParams) (GetItemRow, e
 }
 
 const getSpace = `-- name: GetSpace :one
-SELECT s.id, s.name, s.root_item_id, s.rev, s.windows_names
+SELECT s.id, s.name, s.root_item_id, s.rev, s.windows_names, m.role
 FROM spaces s
 JOIN space_members m ON m.space_id = s.id
 WHERE m.user_id = ? AND s.id = ?
@@ -102,6 +203,7 @@ type GetSpaceRow struct {
 	RootItemID   store.ID
 	Rev          int64
 	WindowsNames store.WindowsNames
+	Role         store.Role
 }
 
 func (q *Queries) GetSpace(ctx context.Context, arg GetSpaceParams) (GetSpaceRow, error) {
@@ -113,8 +215,20 @@ func (q *Queries) GetSpace(ctx context.Context, arg GetSpaceParams) (GetSpaceRow
 		&i.RootItemID,
 		&i.Rev,
 		&i.WindowsNames,
+		&i.Role,
 	)
 	return i, err
+}
+
+const getSpaceRev = `-- name: GetSpaceRev :one
+SELECT rev FROM spaces WHERE id = ?
+`
+
+func (q *Queries) GetSpaceRev(ctx context.Context, id store.ID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, getSpaceRev, id)
+	var rev int64
+	err := row.Scan(&rev)
+	return rev, err
 }
 
 const listChildren = `-- name: ListChildren :many
@@ -222,7 +336,7 @@ func (q *Queries) ListIdentities(ctx context.Context) ([]ListIdentitiesRow, erro
 }
 
 const listSpaces = `-- name: ListSpaces :many
-SELECT s.id, s.name, s.root_item_id, s.rev, s.windows_names
+SELECT s.id, s.name, s.root_item_id, s.rev, s.windows_names, m.role
 FROM spaces s
 JOIN space_members m ON m.space_id = s.id
 WHERE m.user_id = ?
@@ -235,6 +349,7 @@ type ListSpacesRow struct {
 	RootItemID   store.ID
 	Rev          int64
 	WindowsNames store.WindowsNames
+	Role         store.Role
 }
 
 func (q *Queries) ListSpaces(ctx context.Context, userID store.ID) ([]ListSpacesRow, error) {
@@ -252,6 +367,7 @@ func (q *Queries) ListSpaces(ctx context.Context, userID store.ID) ([]ListSpaces
 			&i.RootItemID,
 			&i.Rev,
 			&i.WindowsNames,
+			&i.Role,
 		); err != nil {
 			return nil, err
 		}

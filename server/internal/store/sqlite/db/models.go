@@ -53,6 +53,14 @@ type Item struct {
 	DeletedAt    sql.NullInt64
 }
 
+type PendingOp struct {
+	ID        store.ID
+	SpaceID   store.ID
+	Kind      store.PendingOpKind
+	Payload   string
+	CreatedAt int64
+}
+
 type Space struct {
 	ID           store.ID
 	Name         string
@@ -66,7 +74,7 @@ type Space struct {
 type SpaceMember struct {
 	SpaceID store.ID
 	UserID  store.ID
-	Role    int64
+	Role    store.Role
 }
 
 type User struct {

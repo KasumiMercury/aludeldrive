@@ -11,6 +11,7 @@ service ItemService {
   rpc ListChildren(ListChildrenRequest) returns (ListChildrenResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  rpc CreateFolder(CreateFolderRequest) returns (CreateFolderResponse);
 }
 
 enum ItemKind {
@@ -49,4 +50,15 @@ message ListChildrenRequest {
 message ListChildrenResponse {
   repeated Item items = 1;
   string next_page_token = 2;
+}
+
+message CreateFolderRequest {
+  string space_id = 1;
+  string id = 2;
+  string parent_id = 3;
+  string name = 4;
+}
+
+message CreateFolderResponse {
+  Item item = 1;
 }

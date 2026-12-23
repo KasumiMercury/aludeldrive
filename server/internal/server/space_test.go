@@ -64,7 +64,7 @@ func newFakeSpaceStore(spaceErr error, spaces ...store.Space) fakeSpaceStore {
 func newSpaceClient(t *testing.T, st store.Store) (context.Context, aludelv1connect.SpaceServiceClient) {
 	t.Helper()
 
-	ts := httptest.NewServer(NewHandler("1.2.3", st))
+	ts := httptest.NewServer(NewHandler("1.2.3", st, nil))
 	t.Cleanup(ts.Close)
 
 	ctx, info := connect.NewClientContext(context.Background())
@@ -75,9 +75,9 @@ func newSpaceClient(t *testing.T, st store.Store) (context.Context, aludelv1conn
 
 func TestListSpaces(t *testing.T) {
 	spaces := []store.Space{
-		{ID: store.NewID(), Name: "allow", RootItemID: store.NewID(), Rev: 3, WindowsNames: store.WindowsNamesAllow},
-		{ID: store.NewID(), Name: "rename", RootItemID: store.NewID(), Rev: 0, WindowsNames: store.WindowsNamesRename},
-		{ID: store.NewID(), Name: "unknown", RootItemID: store.NewID(), Rev: 1, WindowsNames: 9},
+		{ID: store.NewID(), Name: "allow", RootItemID: store.NewID(), Rev: 3, WindowsNames: store.WindowsNamesAllow, Role: store.RoleOwner},
+		{ID: store.NewID(), Name: "rename", RootItemID: store.NewID(), Rev: 0, WindowsNames: store.WindowsNamesRename, Role: store.RoleOwner},
+		{ID: store.NewID(), Name: "unknown", RootItemID: store.NewID(), Rev: 1, WindowsNames: 9, Role: store.RoleOwner},
 	}
 	ctx, client := newSpaceClient(t, newFakeSpaceStore(nil, spaces...))
 
@@ -106,7 +106,7 @@ func TestListSpacesStoreFailure(t *testing.T) {
 }
 
 func TestGetSpace(t *testing.T) {
-	space := store.Space{ID: store.NewID(), Name: "home", RootItemID: store.NewID(), Rev: 7, WindowsNames: store.WindowsNamesRename}
+	space := store.Space{ID: store.NewID(), Name: "home", RootItemID: store.NewID(), Rev: 7, WindowsNames: store.WindowsNamesRename, Role: store.RoleOwner}
 
 	for _, tc := range []struct {
 		name string

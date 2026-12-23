@@ -140,6 +140,94 @@ func (s *Store) ListChildren(ctx context.Context, spaceID, parentID store.ID, af
 	return items, nil
 }
 
+func (s *Store) ItemIDUsed(ctx context.Context, id store.ID) (bool, error) {
+	count, err := s.queries.CountItemsByID(ctx, id)
+	if err != nil {
+		return false, fmt.Errorf("look up item id: %w", err)
+	}
+
+	return count > 0, nil
+}
+
+func (s *Store) NameTaken(ctx context.Context, spaceID, parentID store.ID, nameKey string) (bool, error) {
+	count, err := s.queries.CountItemsByNameKey(ctx, db.CountItemsByNameKeyParams{
+		SpaceID:  spaceID,
+		ParentID: &parentID,
+		NameKey:  sql.NullString{String: nameKey, Valid: true},
+	})
+	if err != nil {
+		return false, fmt.Errorf("look up name: %w", err)
+	}
+
+	return count > 0, nil
+}
+
+func (s *Store) AddPendingOp(ctx context.Context, op store.PendingOp) error {
+	if err := s.queries.AddPendingOp(ctx, db.AddPendingOpParams{
+		ID:        op.ID,
+		SpaceID:   op.SpaceID,
+		Kind:      op.Kind,
+		Payload:   op.Payload,
+		CreatedAt: op.CreatedAt.UnixMilli(),
+	}); err != nil {
+		return fmt.Errorf("add pending operation: %w", err)
+	}
+
+	return nil
+}
+
+func (s *Store) DeletePendingOp(ctx context.Context, opID store.ID) error {
+	if err := s.queries.DeletePendingOp(ctx, opID); err != nil {
+		return fmt.Errorf("delete pending operation: %w", err)
+	}
+
+	return nil
+}
+
+func (s *Store) CreateItem(ctx context.Context, opID store.ID, item store.Item) (store.Item, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return store.Item{}, fmt.Errorf("create item: %w", err)
+	}
+
+	defer func() { _ = tx.Rollback() }()
+
+	queries := s.queries.WithTx(tx)
+
+	if err := queries.AdvanceSpaceRev(ctx, item.SpaceID); err != nil {
+		return store.Item{}, fmt.Errorf("advance space rev: %w", err)
+	}
+
+	item.Rev, err = queries.GetSpaceRev(ctx, item.SpaceID)
+	if err != nil {
+		return store.Item{}, fmt.Errorf("get space rev: %w", err)
+	}
+
+	if err := queries.CreateItem(ctx, db.CreateItemParams{
+		ID:           item.ID,
+		SpaceID:      item.SpaceID,
+		ParentID:     item.ParentID,
+		Name:         item.Name,
+		NameKey:      sql.NullString{String: item.NameKey, Valid: true},
+		OriginalName: sql.NullString{String: item.OriginalName, Valid: item.OriginalName != ""},
+		Kind:         item.Kind,
+		Rev:          item.Rev,
+		CreatedAt:    item.CreatedAt.UnixMilli(),
+	}); err != nil {
+		return store.Item{}, fmt.Errorf("insert item: %w", err)
+	}
+
+	if err := queries.DeletePendingOp(ctx, opID); err != nil {
+		return store.Item{}, fmt.Errorf("delete pending operation: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return store.Item{}, fmt.Errorf("create item: %w", err)
+	}
+
+	return item, nil
+}
+
 func itemFromRow(row db.GetItemRow) store.Item {
 	return store.Item{
 		ID:           row.ID,

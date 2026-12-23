@@ -28,6 +28,8 @@ const (
 	ItemServiceGetItemProcedure = "/aludel.v1.ItemService/GetItem"
 	// ItemServiceListChildrenProcedure is the procedure name of the ItemService's ListChildren RPC.
 	ItemServiceListChildrenProcedure = "/aludel.v1.ItemService/ListChildren"
+	// ItemServiceCreateFolderProcedure is the procedure name of the ItemService's CreateFolder RPC.
+	ItemServiceCreateFolderProcedure = "/aludel.v1.ItemService/CreateFolder"
 )
 
 var (
@@ -47,12 +49,20 @@ var (
 			IdempotencyLevel: connect.IdempotencyNoSideEffects,
 		}
 	})
+	itemServiceCreateFolderSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_aludel_v1_item_proto.Services().ByName("ItemService").Methods().ByName("CreateFolder"),
+			Procedure:  ItemServiceCreateFolderProcedure,
+		}
+	})
 )
 
 // ItemServiceClient is a client for the aludel.v1.ItemService service.
 type ItemServiceClient interface {
 	GetItem(context.Context, *v1.GetItemRequest) (*v1.GetItemResponse, error)
 	ListChildren(context.Context, *v1.ListChildrenRequest) (*v1.ListChildrenResponse, error)
+	CreateFolder(context.Context, *v1.CreateFolderRequest) (*v1.CreateFolderResponse, error)
 }
 
 // NewItemServiceClient constructs a client for the aludel.v1.ItemService service. Multiple service
@@ -65,6 +75,7 @@ func NewItemServiceClient(client *connect.Client) ItemServiceClient {
 type ItemServiceHandler interface {
 	GetItem(context.Context, *v1.GetItemRequest) (*v1.GetItemResponse, error)
 	ListChildren(context.Context, *v1.ListChildrenRequest) (*v1.ListChildrenResponse, error)
+	CreateFolder(context.Context, *v1.CreateFolderRequest) (*v1.CreateFolderResponse, error)
 }
 
 // RegisterItemServiceHandler registers svc as the aludel.v1.ItemService implementation on server.
@@ -73,6 +84,7 @@ func RegisterItemServiceHandler(server *connect.Server, svc ItemServiceHandler) 
 	server.Register(
 		connect.Method{Spec: itemServiceGetItemSpec(), Handler: adapter.getItem},
 		connect.Method{Spec: itemServiceListChildrenSpec(), Handler: adapter.listChildren},
+		connect.Method{Spec: itemServiceCreateFolderSpec(), Handler: adapter.createFolder},
 	)
 }
 
@@ -85,6 +97,10 @@ func (UnimplementedItemServiceHandler) GetItem(context.Context, *v1.GetItemReque
 
 func (UnimplementedItemServiceHandler) ListChildren(context.Context, *v1.ListChildrenRequest) (*v1.ListChildrenResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "aludel.v1.ItemService.ListChildren is not implemented")
+}
+
+func (UnimplementedItemServiceHandler) CreateFolder(context.Context, *v1.CreateFolderRequest) (*v1.CreateFolderResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "aludel.v1.ItemService.CreateFolder is not implemented")
 }
 
 type itemServiceClient struct {
@@ -102,6 +118,14 @@ func (c *itemServiceClient) GetItem(ctx context.Context, req *v1.GetItemRequest)
 func (c *itemServiceClient) ListChildren(ctx context.Context, req *v1.ListChildrenRequest) (*v1.ListChildrenResponse, error) {
 	var res v1.ListChildrenResponse
 	if err := c.client.CallUnary(ctx, itemServiceListChildrenSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *itemServiceClient) CreateFolder(ctx context.Context, req *v1.CreateFolderRequest) (*v1.CreateFolderResponse, error) {
+	var res v1.CreateFolderResponse
+	if err := c.client.CallUnary(ctx, itemServiceCreateFolderSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -127,6 +151,18 @@ func (h itemServiceHandler) listChildren(ctx context.Context, _ connect.Spec, st
 		return err
 	}
 	res, err := h.svc.ListChildren(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h itemServiceHandler) createFolder(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.CreateFolderRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.CreateFolder(ctx, &req)
 	if err != nil {
 		return err
 	}

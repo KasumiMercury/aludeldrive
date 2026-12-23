@@ -54,6 +54,51 @@ fi
 echo "$out"
 grep -q missing <<< "$out"
 
+cli() {
+  ALUDEL_ACCESS_TOKEN=$token target/debug/aludel-cli --server "http://$addr" "$@" 2>&1
+}
+
+expect() {
+  local want=$1 out
+  shift
+  out=$(cli "$@") || {
+    echo "$*: $out"
+    cat "$dir/server.log"
+    exit 1
+  }
+  test "$out" = "$want" || {
+    echo "$*: got $out, want $want"
+    exit 1
+  }
+}
+
+reject() {
+  local want=$1 out
+  shift
+  if out=$(cli "$@"); then
+    echo "$* succeeded: $out"
+    exit 1
+  fi
+  echo "$out"
+  grep -q "$want" <<< "$out"
+}
+
+expect '' mkdir Docs
+expect '' mkdir Docs/2026
+expect 'Docs/' ls
+expect '2026/' ls Docs
+files=$(echo "$dir"/data/spaces/*/files)
+test -d "$files/Docs/2026"
+reject 'already taken' mkdir docs
+reject 'Missing: not found' mkdir Missing/2026
+reject 'no folder name' mkdir ''
+reject 'no folder name' mkdir /
+reject usage mkdir
+reject usage mkdir a b
+expect 'renamed "a:b" to "a_b"' mkdir a:b
+expect "$(printf 'a_b/\nDocs/')" ls
+test -d "$files/a_b"
+
 out=$(target/aludel admin users -config "$dir/aludel.yaml")
 echo "$out"
 grep -q "^$user " <<< "$out"

@@ -19,6 +19,11 @@ type Store interface {
 	GetSpace(ctx context.Context, userID, spaceID ID) (Space, error)
 	GetItem(ctx context.Context, spaceID, itemID ID) (Item, error)
 	ListChildren(ctx context.Context, spaceID, parentID ID, afterNameKey string, limit int) ([]Item, error)
+	ItemIDUsed(ctx context.Context, id ID) (bool, error)
+	NameTaken(ctx context.Context, spaceID, parentID ID, nameKey string) (bool, error)
+	AddPendingOp(ctx context.Context, op PendingOp) error
+	DeletePendingOp(ctx context.Context, opID ID) error
+	CreateItem(ctx context.Context, opID ID, item Item) (Item, error)
 }
 
 type Session struct {
@@ -46,6 +51,7 @@ type Space struct {
 	RootItemID   ID
 	Rev          int64
 	WindowsNames WindowsNames
+	Role         Role
 }
 
 type WindowsNames int64
@@ -54,6 +60,18 @@ const (
 	WindowsNamesAllow  WindowsNames = 0
 	WindowsNamesRename WindowsNames = 1
 )
+
+type Role int64
+
+const (
+	RoleOwner  Role = 0
+	RoleEditor Role = 1
+	RoleViewer Role = 2
+)
+
+func (r Role) CanWrite() bool {
+	return r == RoleOwner || r == RoleEditor
+}
 
 type Item struct {
 	ID           ID
@@ -74,6 +92,18 @@ const (
 	ItemKindFolder ItemKind = 1
 )
 
+type PendingOp struct {
+	ID        ID
+	SpaceID   ID
+	Kind      PendingOpKind
+	Payload   string
+	CreatedAt time.Time
+}
+
+type PendingOpKind int64
+
+const PendingOpCreateFolder PendingOpKind = 0
+
 type ID struct{ uuid.UUID }
 
 func NewID() ID {
@@ -84,6 +114,10 @@ func ParseID(s string) (ID, error) {
 	u, err := uuid.Parse(s)
 
 	return ID{UUID: u}, err
+}
+
+func (id ID) IsV7() bool {
+	return id.UUID[6]>>4 == 7 && id.UUID[8]>>6 == 2
 }
 
 func (id ID) Value() (driver.Value, error) {

@@ -10,15 +10,16 @@ import (
 	aludelv1 "github.com/KasumiMercury/aludeldrive/server/gen/aludel/v1"
 	"github.com/KasumiMercury/aludeldrive/server/gen/aludel/v1/aludelv1connect"
 	"github.com/KasumiMercury/aludeldrive/server/internal/auth"
+	"github.com/KasumiMercury/aludeldrive/server/internal/change"
 	"github.com/KasumiMercury/aludeldrive/server/internal/store"
 )
 
-func NewHandler(version string, st store.Store) http.Handler {
+func NewHandler(version string, st store.Store, applier *change.Applier) http.Handler {
 	srv := connect.NewServer()
 	aludelv1connect.RegisterServerServiceHandler(srv, &serverService{version: version})
 	aludelv1connect.RegisterSessionServiceHandler(srv, sessionService{})
 	aludelv1connect.RegisterSpaceServiceHandler(srv, &spaceService{store: st})
-	aludelv1connect.RegisterItemServiceHandler(srv, &itemService{store: st})
+	aludelv1connect.RegisterItemServiceHandler(srv, &itemService{store: st, applier: applier})
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, srv)

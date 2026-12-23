@@ -387,6 +387,118 @@ func (x *ListChildrenResponse) GetNextPageToken() string {
 	return ""
 }
 
+type CreateFolderRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SpaceId       string                 `protobuf:"bytes,1,opt,name=space_id,json=spaceId,proto3" json:"space_id,omitempty"`
+	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	ParentId      string                 `protobuf:"bytes,3,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateFolderRequest) Reset() {
+	*x = CreateFolderRequest{}
+	mi := &file_aludel_v1_item_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateFolderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateFolderRequest) ProtoMessage() {}
+
+func (x *CreateFolderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_aludel_v1_item_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateFolderRequest.ProtoReflect.Descriptor instead.
+func (*CreateFolderRequest) Descriptor() ([]byte, []int) {
+	return file_aludel_v1_item_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *CreateFolderRequest) GetSpaceId() string {
+	if x != nil {
+		return x.SpaceId
+	}
+	return ""
+}
+
+func (x *CreateFolderRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *CreateFolderRequest) GetParentId() string {
+	if x != nil {
+		return x.ParentId
+	}
+	return ""
+}
+
+func (x *CreateFolderRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type CreateFolderResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Item          *Item                  `protobuf:"bytes,1,opt,name=item,proto3" json:"item,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateFolderResponse) Reset() {
+	*x = CreateFolderResponse{}
+	mi := &file_aludel_v1_item_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateFolderResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateFolderResponse) ProtoMessage() {}
+
+func (x *CreateFolderResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_aludel_v1_item_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateFolderResponse.ProtoReflect.Descriptor instead.
+func (*CreateFolderResponse) Descriptor() ([]byte, []int) {
+	return file_aludel_v1_item_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *CreateFolderResponse) GetItem() *Item {
+	if x != nil {
+		return x.Item
+	}
+	return nil
+}
+
 var File_aludel_v1_item_proto protoreflect.FileDescriptor
 
 const file_aludel_v1_item_proto_rawDesc = "" +
@@ -416,14 +528,22 @@ const file_aludel_v1_item_proto_rawDesc = "" +
 	"page_token\x18\x04 \x01(\tR\tpageToken\"e\n" +
 	"\x14ListChildrenResponse\x12%\n" +
 	"\x05items\x18\x01 \x03(\v2\x0f.aludel.v1.ItemR\x05items\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken*O\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"q\n" +
+	"\x13CreateFolderRequest\x12\x19\n" +
+	"\bspace_id\x18\x01 \x01(\tR\aspaceId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\x12\x1b\n" +
+	"\tparent_id\x18\x03 \x01(\tR\bparentId\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\";\n" +
+	"\x14CreateFolderResponse\x12#\n" +
+	"\x04item\x18\x01 \x01(\v2\x0f.aludel.v1.ItemR\x04item*O\n" +
 	"\bItemKind\x12\x19\n" +
 	"\x15ITEM_KIND_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eITEM_KIND_FILE\x10\x01\x12\x14\n" +
-	"\x10ITEM_KIND_FOLDER\x10\x022\xaa\x01\n" +
+	"\x10ITEM_KIND_FOLDER\x10\x022\xfb\x01\n" +
 	"\vItemService\x12E\n" +
 	"\aGetItem\x12\x19.aludel.v1.GetItemRequest\x1a\x1a.aludel.v1.GetItemResponse\"\x03\x90\x02\x01\x12T\n" +
-	"\fListChildren\x12\x1e.aludel.v1.ListChildrenRequest\x1a\x1f.aludel.v1.ListChildrenResponse\"\x03\x90\x02\x01B\xa3\x01\n" +
+	"\fListChildren\x12\x1e.aludel.v1.ListChildrenRequest\x1a\x1f.aludel.v1.ListChildrenResponse\"\x03\x90\x02\x01\x12O\n" +
+	"\fCreateFolder\x12\x1e.aludel.v1.CreateFolderRequest\x1a\x1f.aludel.v1.CreateFolderResponseB\xa3\x01\n" +
 	"\rcom.aludel.v1B\tItemProtoP\x01ZBgithub.com/KasumiMercury/aludeldrive/server/gen/aludel/v1;aludelv1\xa2\x02\x03AXX\xaa\x02\tAludel.V1\xca\x02\tAludel\\V1\xe2\x02\x15Aludel\\V1\\GPBMetadata\xea\x02\n" +
 	"Aludel::V1b\x06proto3"
 
@@ -440,7 +560,7 @@ func file_aludel_v1_item_proto_rawDescGZIP() []byte {
 }
 
 var file_aludel_v1_item_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_aludel_v1_item_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_aludel_v1_item_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_aludel_v1_item_proto_goTypes = []any{
 	(ItemKind)(0),                 // 0: aludel.v1.ItemKind
 	(*Item)(nil),                  // 1: aludel.v1.Item
@@ -448,22 +568,27 @@ var file_aludel_v1_item_proto_goTypes = []any{
 	(*GetItemResponse)(nil),       // 3: aludel.v1.GetItemResponse
 	(*ListChildrenRequest)(nil),   // 4: aludel.v1.ListChildrenRequest
 	(*ListChildrenResponse)(nil),  // 5: aludel.v1.ListChildrenResponse
-	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
+	(*CreateFolderRequest)(nil),   // 6: aludel.v1.CreateFolderRequest
+	(*CreateFolderResponse)(nil),  // 7: aludel.v1.CreateFolderResponse
+	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
 }
 var file_aludel_v1_item_proto_depIdxs = []int32{
 	0, // 0: aludel.v1.Item.kind:type_name -> aludel.v1.ItemKind
-	6, // 1: aludel.v1.Item.created_at:type_name -> google.protobuf.Timestamp
+	8, // 1: aludel.v1.Item.created_at:type_name -> google.protobuf.Timestamp
 	1, // 2: aludel.v1.GetItemResponse.item:type_name -> aludel.v1.Item
 	1, // 3: aludel.v1.ListChildrenResponse.items:type_name -> aludel.v1.Item
-	2, // 4: aludel.v1.ItemService.GetItem:input_type -> aludel.v1.GetItemRequest
-	4, // 5: aludel.v1.ItemService.ListChildren:input_type -> aludel.v1.ListChildrenRequest
-	3, // 6: aludel.v1.ItemService.GetItem:output_type -> aludel.v1.GetItemResponse
-	5, // 7: aludel.v1.ItemService.ListChildren:output_type -> aludel.v1.ListChildrenResponse
-	6, // [6:8] is the sub-list for method output_type
-	4, // [4:6] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	1, // 4: aludel.v1.CreateFolderResponse.item:type_name -> aludel.v1.Item
+	2, // 5: aludel.v1.ItemService.GetItem:input_type -> aludel.v1.GetItemRequest
+	4, // 6: aludel.v1.ItemService.ListChildren:input_type -> aludel.v1.ListChildrenRequest
+	6, // 7: aludel.v1.ItemService.CreateFolder:input_type -> aludel.v1.CreateFolderRequest
+	3, // 8: aludel.v1.ItemService.GetItem:output_type -> aludel.v1.GetItemResponse
+	5, // 9: aludel.v1.ItemService.ListChildren:output_type -> aludel.v1.ListChildrenResponse
+	7, // 10: aludel.v1.ItemService.CreateFolder:output_type -> aludel.v1.CreateFolderResponse
+	8, // [8:11] is the sub-list for method output_type
+	5, // [5:8] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_aludel_v1_item_proto_init() }
@@ -477,7 +602,7 @@ func file_aludel_v1_item_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_aludel_v1_item_proto_rawDesc), len(file_aludel_v1_item_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

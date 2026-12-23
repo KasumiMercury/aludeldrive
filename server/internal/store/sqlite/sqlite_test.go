@@ -97,8 +97,8 @@ func TestSpaces(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	home := store.Space{ID: a.SpaceID, Name: "home", RootItemID: a.RootItemID, Rev: 0, WindowsNames: store.WindowsNamesRename}
-	older := store.Space{ID: store.NewID(), Name: "older", RootItemID: store.NewID(), Rev: 5, WindowsNames: store.WindowsNamesAllow}
+	home := store.Space{ID: a.SpaceID, Name: "home", RootItemID: a.RootItemID, Rev: 0, WindowsNames: store.WindowsNamesRename, Role: store.RoleOwner}
+	older := store.Space{ID: store.NewID(), Name: "older", RootItemID: store.NewID(), Rev: 5, WindowsNames: store.WindowsNamesAllow, Role: store.RoleViewer}
 
 	if _, err := st.db.ExecContext(ctx,
 		"INSERT INTO spaces (id, name, root_item_id, rev, min_cursor, windows_names, created_at) VALUES (?, ?, ?, ?, 0, ?, 1)",
@@ -106,7 +106,7 @@ func TestSpaces(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := st.db.ExecContext(ctx, "INSERT INTO space_members (space_id, user_id, role) VALUES (?, ?, 0)", older.ID, a.UserID); err != nil {
+	if _, err := st.db.ExecContext(ctx, "INSERT INTO space_members (space_id, user_id, role) VALUES (?, ?, ?)", older.ID, a.UserID, older.Role); err != nil {
 		t.Fatal(err)
 	}
 
@@ -120,6 +120,10 @@ func TestSpaces(t *testing.T) {
 
 	if got, err := st.GetSpace(ctx, a.UserID, a.SpaceID); err != nil || got != home {
 		t.Fatalf("space = %+v, %v; want %+v", got, err, home)
+	}
+
+	if got, err := st.GetSpace(ctx, a.UserID, older.ID); err != nil || got != older {
+		t.Fatalf("space = %+v, %v; want %+v", got, err, older)
 	}
 
 	if _, err := st.GetSpace(ctx, b.UserID, a.SpaceID); !errors.Is(err, store.ErrNotFound) {
@@ -289,6 +293,126 @@ func TestItems(t *testing.T) {
 
 		if !slices.Equal(keys, tc.want) {
 			t.Fatalf("%s: keys = %v, want %v", tc.name, keys, tc.want)
+		}
+	}
+}
+
+func TestCreateItem(t *testing.T) {
+	ctx := context.Background()
+
+	st, err := Open(filepath.Join(t.TempDir(), "aludel.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = st.Close() }()
+
+	a, err := storetest.Seed(ctx, st.db, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	addOp := func() store.PendingOp {
+		t.Helper()
+
+		op := store.PendingOp{
+			ID: store.NewID(), SpaceID: a.SpaceID, Kind: store.PendingOpCreateFolder, Payload: "{}", CreatedAt: time.UnixMilli(1234),
+		}
+		if err := st.AddPendingOp(ctx, op); err != nil {
+			t.Fatal(err)
+		}
+
+		return op
+	}
+	check := func(wantOps, wantRev int64) {
+		t.Helper()
+
+		var ops, rev int64
+		if err := st.db.QueryRowContext(ctx, "SELECT (SELECT COUNT(*) FROM pending_ops), rev FROM spaces WHERE id = ?", a.SpaceID).Scan(&ops, &rev); err != nil {
+			t.Fatal(err)
+		}
+
+		if ops != wantOps || rev != wantRev {
+			t.Fatalf("pending ops = %d, rev = %d; want %d, %d", ops, rev, wantOps, wantRev)
+		}
+	}
+
+	op := addOp()
+
+	var got store.PendingOp
+
+	var createdAt int64
+	if err := st.db.QueryRowContext(ctx, "SELECT id, space_id, kind, payload, created_at FROM pending_ops").
+		Scan(&got.ID, &got.SpaceID, &got.Kind, &got.Payload, &createdAt); err != nil {
+		t.Fatal(err)
+	}
+
+	got.CreatedAt = time.UnixMilli(createdAt)
+	if got != op {
+		t.Fatalf("pending op = %+v, want %+v", got, op)
+	}
+
+	if err := st.DeletePendingOp(ctx, op.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	check(0, 0)
+
+	item := store.Item{
+		ID: store.NewID(), SpaceID: a.SpaceID, ParentID: &a.RootItemID, Name: "A_", NameKey: "a_", OriginalName: "A?",
+		Kind: store.ItemKindFolder, Rev: 0, CreatedAt: time.UnixMilli(1234),
+	}
+	other, op := addOp(), addOp()
+
+	created, err := st.CreateItem(ctx, op.ID, item)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	item.Rev = 1
+	if stored, err := st.GetItem(ctx, a.SpaceID, item.ID); err != nil || !reflect.DeepEqual(created, item) || !reflect.DeepEqual(stored, item) {
+		t.Fatalf("created = %+v, stored = %+v, %v; want %+v", created, stored, err, item)
+	}
+
+	check(1, 1)
+
+	duplicate := item
+	duplicate.ID = store.NewID()
+
+	if _, err := st.CreateItem(ctx, other.ID, duplicate); err == nil {
+		t.Fatal("duplicate name key accepted")
+	}
+
+	check(1, 1)
+
+	for _, tc := range []struct {
+		name     string
+		spaceID  store.ID
+		parentID store.ID
+		key      string
+		want     bool
+	}{
+		{"same", a.SpaceID, a.RootItemID, "a_", true},
+		{"another key", a.SpaceID, a.RootItemID, "a", false},
+		{"another parent", a.SpaceID, item.ID, "a_", false},
+		{"another space", store.NewID(), a.RootItemID, "a_", false},
+	} {
+		if taken, err := st.NameTaken(ctx, tc.spaceID, tc.parentID, tc.key); err != nil || taken != tc.want {
+			t.Fatalf("%s: taken = %v, %v", tc.name, taken, err)
+		}
+	}
+
+	if _, err := st.db.ExecContext(ctx, "UPDATE items SET deleted_at = 1, name_key = NULL WHERE id = ?", item.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	if taken, err := st.NameTaken(ctx, a.SpaceID, a.RootItemID, "a_"); err != nil || taken {
+		t.Fatalf("name of a deleted item: taken = %v, %v", taken, err)
+	}
+
+	for id, want := range map[store.ID]bool{item.ID: true, a.RootItemID: true, duplicate.ID: false} {
+		if used, err := st.ItemIDUsed(ctx, id); err != nil || used != want {
+			t.Fatalf("used = %v, %v; want %v", used, err, want)
 		}
 	}
 }

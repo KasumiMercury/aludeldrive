@@ -32,6 +32,8 @@ sql:
             go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ID
           - column: space_members.user_id
             go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ID
+          - column: space_members.role
+            go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.Role
           - column: items.id
             go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ID
           - column: items.space_id
@@ -43,3 +45,9 @@ sql:
               pointer: true
           - column: items.kind
             go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ItemKind
+          - column: pending_ops.id
+            go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ID
+          - column: pending_ops.space_id
+            go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ID
+          - column: pending_ops.kind
+            go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.PendingOpKind
