@@ -17,6 +17,7 @@ func NewHandler(version string, st store.Store) http.Handler {
 	srv := connect.NewServer()
 	aludelv1connect.RegisterServerServiceHandler(srv, &serverService{version: version})
 	aludelv1connect.RegisterSessionServiceHandler(srv, sessionService{})
+	aludelv1connect.RegisterSpaceServiceHandler(srv, &spaceService{store: st})
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, srv)
@@ -37,9 +38,9 @@ var _ aludelv1connect.ServerServiceHandler = (*serverService)(nil)
 type sessionService struct{}
 
 func (sessionService) WhoAmI(ctx context.Context, _ *aludelv1.WhoAmIRequest) (*aludelv1.WhoAmIResponse, error) {
-	s, ok := auth.SessionFromContext(ctx)
-	if !ok {
-		return nil, connect.NewError(connect.CodeUnauthenticated, "no session")
+	s, err := requireSession(ctx)
+	if err != nil {
+		return nil, err
 	}
 
 	return &aludelv1.WhoAmIResponse{
@@ -49,3 +50,12 @@ func (sessionService) WhoAmI(ctx context.Context, _ *aludelv1.WhoAmIRequest) (*a
 }
 
 var _ aludelv1connect.SessionServiceHandler = sessionService{}
+
+func requireSession(ctx context.Context) (store.Session, error) {
+	s, ok := auth.SessionFromContext(ctx)
+	if !ok {
+		return store.Session{}, connect.NewError(connect.CodeUnauthenticated, "no session")
+	}
+
+	return s, nil
+}

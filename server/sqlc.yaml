@@ -22,3 +22,13 @@ sql:
             go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.TokenHash
           - column: access_tokens.device_id
             go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ID
+          - column: spaces.id
+            go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ID
+          - column: spaces.root_item_id
+            go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ID
+          - column: spaces.windows_names
+            go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.WindowsNames
+          - column: space_members.space_id
+            go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ID
+          - column: space_members.user_id
+            go_type: github.com/KasumiMercury/aludeldrive/server/internal/store.ID

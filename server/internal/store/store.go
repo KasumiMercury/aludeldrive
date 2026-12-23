@@ -15,6 +15,8 @@ var ErrNotFound = errors.New("not found")
 type Store interface {
 	FindSession(ctx context.Context, token TokenHash, now time.Time) (Session, error)
 	ListUsers(ctx context.Context) ([]User, error)
+	ListSpaces(ctx context.Context, userID ID) ([]Space, error)
+	GetSpace(ctx context.Context, userID, spaceID ID) (Space, error)
 }
 
 type Session struct {
@@ -36,10 +38,31 @@ type Identity struct {
 	Display    string `json:"display"`
 }
 
+type Space struct {
+	ID           ID
+	Name         string
+	RootItemID   ID
+	Rev          int64
+	WindowsNames WindowsNames
+}
+
+type WindowsNames int64
+
+const (
+	WindowsNamesAllow  WindowsNames = 0
+	WindowsNamesRename WindowsNames = 1
+)
+
 type ID struct{ uuid.UUID }
 
 func NewID() ID {
 	return ID{UUID: uuid.NewV7()}
+}
+
+func ParseID(s string) (ID, error) {
+	u, err := uuid.Parse(s)
+
+	return ID{UUID: u}, err
 }
 
 func (id ID) Value() (driver.Value, error) {

@@ -10,13 +10,21 @@ import (
 )
 
 type Account struct {
-	Token    string
-	UserID   store.ID
-	DeviceID store.ID
+	Token      string
+	UserID     store.ID
+	DeviceID   store.ID
+	SpaceID    store.ID
+	RootItemID store.ID
 }
 
 func Seed(ctx context.Context, conn *sql.DB, expiresAt time.Time) (Account, error) {
-	a := Account{Token: rand.Text(), UserID: store.NewID(), DeviceID: store.NewID()}
+	a := Account{
+		Token:      rand.Text(),
+		UserID:     store.NewID(),
+		DeviceID:   store.NewID(),
+		SpaceID:    store.NewID(),
+		RootItemID: store.NewID(),
+	}
 	now := time.Now().UnixMilli()
 
 	for _, q := range []struct {
@@ -36,6 +44,11 @@ func Seed(ctx context.Context, conn *sql.DB, expiresAt time.Time) (Account, erro
 			"INSERT INTO access_tokens (token_hash, device_id, expires_at) VALUES (?, ?, ?)",
 			[]any{store.HashToken(a.Token), a.DeviceID, expiresAt.UnixMilli()},
 		},
+		{
+			"INSERT INTO spaces (id, name, root_item_id, rev, min_cursor, windows_names, created_at) VALUES (?, 'home', ?, 0, 0, ?, ?)",
+			[]any{a.SpaceID, a.RootItemID, store.WindowsNamesRename, now},
+		},
+		{"INSERT INTO space_members (space_id, user_id, role) VALUES (?, ?, 0)", []any{a.SpaceID, a.UserID}},
 	} {
 		if _, err := conn.ExecContext(ctx, q.sql, q.args...); err != nil {
 			return Account{}, err

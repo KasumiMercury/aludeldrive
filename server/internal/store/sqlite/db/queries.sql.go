@@ -44,6 +44,39 @@ func (q *Queries) FindSession(ctx context.Context, arg FindSessionParams) (FindS
 	return i, err
 }
 
+const getSpace = `-- name: GetSpace :one
+SELECT s.id, s.name, s.root_item_id, s.rev, s.windows_names
+FROM spaces s
+JOIN space_members m ON m.space_id = s.id
+WHERE m.user_id = ? AND s.id = ?
+`
+
+type GetSpaceParams struct {
+	UserID store.ID
+	ID     store.ID
+}
+
+type GetSpaceRow struct {
+	ID           store.ID
+	Name         string
+	RootItemID   store.ID
+	Rev          int64
+	WindowsNames store.WindowsNames
+}
+
+func (q *Queries) GetSpace(ctx context.Context, arg GetSpaceParams) (GetSpaceRow, error) {
+	row := q.db.QueryRowContext(ctx, getSpace, arg.UserID, arg.ID)
+	var i GetSpaceRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.RootItemID,
+		&i.Rev,
+		&i.WindowsNames,
+	)
+	return i, err
+}
+
 const listIdentities = `-- name: ListIdentities :many
 SELECT user_id, provider_id, subject, display FROM identities ORDER BY linked_at, issuer, subject
 `
@@ -69,6 +102,51 @@ func (q *Queries) ListIdentities(ctx context.Context) ([]ListIdentitiesRow, erro
 			&i.ProviderID,
 			&i.Subject,
 			&i.Display,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSpaces = `-- name: ListSpaces :many
+SELECT s.id, s.name, s.root_item_id, s.rev, s.windows_names
+FROM spaces s
+JOIN space_members m ON m.space_id = s.id
+WHERE m.user_id = ?
+ORDER BY s.created_at, s.id
+`
+
+type ListSpacesRow struct {
+	ID           store.ID
+	Name         string
+	RootItemID   store.ID
+	Rev          int64
+	WindowsNames store.WindowsNames
+}
+
+func (q *Queries) ListSpaces(ctx context.Context, userID store.ID) ([]ListSpacesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSpaces, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSpacesRow
+	for rows.Next() {
+		var i ListSpacesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.RootItemID,
+			&i.Rev,
+			&i.WindowsNames,
 		); err != nil {
 			return nil, err
 		}

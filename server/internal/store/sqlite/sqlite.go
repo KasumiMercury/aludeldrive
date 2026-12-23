@@ -81,6 +81,33 @@ func (s *Store) ListUsers(ctx context.Context) ([]store.User, error) {
 	return users, nil
 }
 
+func (s *Store) ListSpaces(ctx context.Context, userID store.ID) ([]store.Space, error) {
+	rows, err := s.queries.ListSpaces(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("list spaces: %w", err)
+	}
+
+	spaces := make([]store.Space, 0, len(rows))
+	for _, row := range rows {
+		spaces = append(spaces, store.Space(row))
+	}
+
+	return spaces, nil
+}
+
+func (s *Store) GetSpace(ctx context.Context, userID, spaceID store.ID) (store.Space, error) {
+	row, err := s.queries.GetSpace(ctx, db.GetSpaceParams{UserID: userID, ID: spaceID})
+	if errors.Is(err, sql.ErrNoRows) {
+		return store.Space{}, store.ErrNotFound
+	}
+
+	if err != nil {
+		return store.Space{}, fmt.Errorf("get space: %w", err)
+	}
+
+	return store.Space(row), nil
+}
+
 func openDB(path string) (*sql.DB, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {

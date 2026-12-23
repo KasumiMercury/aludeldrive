@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -72,6 +73,60 @@ func TestStore(t *testing.T) {
 
 	if _, err := st.FindSession(ctx, hash, time.Now()); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("revoked device: %v", err)
+	}
+}
+
+func TestSpaces(t *testing.T) {
+	ctx := context.Background()
+
+	st, err := Open(filepath.Join(t.TempDir(), "aludel.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = st.Close() }()
+
+	a, err := storetest.Seed(ctx, st.db, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b, err := storetest.Seed(ctx, st.db, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	home := store.Space{ID: a.SpaceID, Name: "home", RootItemID: a.RootItemID, Rev: 0, WindowsNames: store.WindowsNamesRename}
+	older := store.Space{ID: store.NewID(), Name: "older", RootItemID: store.NewID(), Rev: 5, WindowsNames: store.WindowsNamesAllow}
+
+	if _, err := st.db.ExecContext(ctx,
+		"INSERT INTO spaces (id, name, root_item_id, rev, min_cursor, windows_names, created_at) VALUES (?, ?, ?, ?, 0, ?, 1)",
+		older.ID, older.Name, older.RootItemID, older.Rev, older.WindowsNames); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := st.db.ExecContext(ctx, "INSERT INTO space_members (space_id, user_id, role) VALUES (?, ?, 0)", older.ID, a.UserID); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, err := st.ListSpaces(ctx, a.UserID); err != nil || !slices.Equal(got, []store.Space{older, home}) {
+		t.Fatalf("spaces = %+v, %v", got, err)
+	}
+
+	if got, err := st.ListSpaces(ctx, store.NewID()); err != nil || len(got) != 0 {
+		t.Fatalf("spaces of an unknown user = %+v, %v", got, err)
+	}
+
+	if got, err := st.GetSpace(ctx, a.UserID, a.SpaceID); err != nil || got != home {
+		t.Fatalf("space = %+v, %v; want %+v", got, err, home)
+	}
+
+	if _, err := st.GetSpace(ctx, b.UserID, a.SpaceID); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("space of another user: %v", err)
+	}
+
+	if _, err := st.GetSpace(ctx, a.UserID, store.NewID()); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("missing space: %v", err)
 	}
 }
 
