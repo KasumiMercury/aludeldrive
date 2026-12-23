@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package aludel.v1;
+
+service SpaceService {
+  rpc ListSpaces(ListSpacesRequest) returns (ListSpacesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc GetSpace(GetSpaceRequest) returns (GetSpaceResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+enum WindowsNames {
+  WINDOWS_NAMES_UNSPECIFIED = 0;
+  WINDOWS_NAMES_ALLOW = 1;
+  WINDOWS_NAMES_RENAME = 2;
+}
+
+message Space {
+  string id = 1;
+  string name = 2;
+  string root_item_id = 3;
+  int64 rev = 4;
+  WindowsNames windows_names = 5;
+}
+
+message ListSpacesRequest {}
+
+message ListSpacesResponse {
+  repeated Space spaces = 1;
+}
+
+message GetSpaceRequest {
+  string id = 1;
+}
+
+message GetSpaceResponse {
+  Space space = 1;
+}

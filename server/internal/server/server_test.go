@@ -36,7 +36,7 @@ func (f fakeStore) FindSession(_ context.Context, token store.TokenHash, _ time.
 }
 
 func TestGetServerInfo(t *testing.T) {
-	ts := httptest.NewServer(NewHandler("1.2.3", nil))
+	ts := httptest.NewServer(NewHandler("1.2.3", nil, nil))
 	defer ts.Close()
 
 	client := aludelv1connect.NewServerServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
@@ -69,7 +69,7 @@ func TestAuthentication(t *testing.T) {
 		{"valid", "Bearer good", nil, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ts := httptest.NewServer(NewHandler("1.2.3", fakeStore{Store: nil, session: session, err: tc.err}))
+			ts := httptest.NewServer(NewHandler("1.2.3", fakeStore{Store: nil, session: session, err: tc.err}, nil))
 			defer ts.Close()
 
 			client := aludelv1connect.NewSessionServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
@@ -101,7 +101,7 @@ func TestAuthentication(t *testing.T) {
 }
 
 func TestUnknownPathNeedsToken(t *testing.T) {
-	ts := httptest.NewServer(NewHandler("1.2.3", nil))
+	ts := httptest.NewServer(NewHandler("1.2.3", nil, nil))
 	defer ts.Close()
 
 	res, err := ts.Client().Get(ts.URL + "/files/x")

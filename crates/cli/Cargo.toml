@@ -10,3 +10,4 @@ connectrpc = { version = "0.10", features = ["client-tls"] }
 http = "1"
 rustls-platform-verifier = "0.7"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+uuid = { version = "1", features = ["v7"] }

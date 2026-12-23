@@ -19,7 +19,12 @@ fn main() {
 
     connectrpc_build::Config::new()
         .descriptor_set(&descriptor)
-        .files(&["aludel/v1/server.proto", "aludel/v1/session.proto"])
+        .files(&[
+            "aludel/v1/item.proto",
+            "aludel/v1/server.proto",
+            "aludel/v1/session.proto",
+            "aludel/v1/space.proto",
+        ])
         .include_file("_connectrpc.rs")
         .compile()
         .unwrap();

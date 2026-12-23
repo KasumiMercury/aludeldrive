@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/KasumiMercury/aludeldrive/server/internal/admin"
+	"github.com/KasumiMercury/aludeldrive/server/internal/change"
 	"github.com/KasumiMercury/aludeldrive/server/internal/config"
 	"github.com/KasumiMercury/aludeldrive/server/internal/server"
 	"github.com/KasumiMercury/aludeldrive/server/internal/store/sqlite"
@@ -147,6 +148,11 @@ func serve(args []string) (err error) {
 		return err
 	}
 
+	applier := change.New(st, cfg.DataDir)
+	if err := applier.Recover(ctx); err != nil {
+		return errors.Join(err, adminListener.Close())
+	}
+
 	adminSrv := &http.Server{Handler: admin.NewHandler(st), ReadHeaderTimeout: 10 * time.Second}
 	defer func() { _ = adminSrv.Close() }()
 
@@ -156,7 +162,7 @@ func serve(args []string) (err error) {
 	protocols.SetUnencryptedHTTP2(true)
 	srv := &http.Server{
 		Addr:              cfg.Listen,
-		Handler:           server.NewHandler(version, st),
+		Handler:           server.NewHandler(version, st, applier),
 		Protocols:         &protocols,
 		ReadHeaderTimeout: 10 * time.Second,
 	}

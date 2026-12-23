@@ -10,13 +10,16 @@ import (
 	aludelv1 "github.com/KasumiMercury/aludeldrive/server/gen/aludel/v1"
 	"github.com/KasumiMercury/aludeldrive/server/gen/aludel/v1/aludelv1connect"
 	"github.com/KasumiMercury/aludeldrive/server/internal/auth"
+	"github.com/KasumiMercury/aludeldrive/server/internal/change"
 	"github.com/KasumiMercury/aludeldrive/server/internal/store"
 )
 
-func NewHandler(version string, st store.Store) http.Handler {
+func NewHandler(version string, st store.Store, applier *change.Applier) http.Handler {
 	srv := connect.NewServer()
 	aludelv1connect.RegisterServerServiceHandler(srv, &serverService{version: version})
 	aludelv1connect.RegisterSessionServiceHandler(srv, sessionService{})
+	aludelv1connect.RegisterSpaceServiceHandler(srv, &spaceService{store: st})
+	aludelv1connect.RegisterItemServiceHandler(srv, &itemService{store: st, applier: applier})
 
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, srv)
@@ -37,9 +40,9 @@ var _ aludelv1connect.ServerServiceHandler = (*serverService)(nil)
 type sessionService struct{}
 
 func (sessionService) WhoAmI(ctx context.Context, _ *aludelv1.WhoAmIRequest) (*aludelv1.WhoAmIResponse, error) {
-	s, ok := auth.SessionFromContext(ctx)
-	if !ok {
-		return nil, connect.NewError(connect.CodeUnauthenticated, "no session")
+	s, err := requireSession(ctx)
+	if err != nil {
+		return nil, err
 	}
 
 	return &aludelv1.WhoAmIResponse{
@@ -49,3 +52,12 @@ func (sessionService) WhoAmI(ctx context.Context, _ *aludelv1.WhoAmIRequest) (*a
 }
 
 var _ aludelv1connect.SessionServiceHandler = sessionService{}
+
+func requireSession(ctx context.Context) (store.Session, error) {
+	s, ok := auth.SessionFromContext(ctx)
+	if !ok {
+		return store.Session{}, connect.NewError(connect.CodeUnauthenticated, "no session")
+	}
+
+	return s, nil
+}

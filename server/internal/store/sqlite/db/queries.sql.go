@@ -12,6 +12,107 @@ import (
 	"github.com/KasumiMercury/aludeldrive/server/internal/store"
 )
 
+const addPendingOp = `-- name: AddPendingOp :exec
+INSERT INTO pending_ops (id, space_id, kind, payload, created_at) VALUES (?, ?, ?, ?, ?)
+`
+
+type AddPendingOpParams struct {
+	ID        store.ID
+	SpaceID   store.ID
+	Kind      store.PendingOpKind
+	Payload   string
+	CreatedAt int64
+}
+
+func (q *Queries) AddPendingOp(ctx context.Context, arg AddPendingOpParams) error {
+	_, err := q.db.ExecContext(ctx, addPendingOp,
+		arg.ID,
+		arg.SpaceID,
+		arg.Kind,
+		arg.Payload,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const advanceSpaceRev = `-- name: AdvanceSpaceRev :exec
+UPDATE spaces SET rev = rev + 1 WHERE id = ?
+`
+
+func (q *Queries) AdvanceSpaceRev(ctx context.Context, id store.ID) error {
+	_, err := q.db.ExecContext(ctx, advanceSpaceRev, id)
+	return err
+}
+
+const countItemsByID = `-- name: CountItemsByID :one
+SELECT COUNT(*) FROM items WHERE id = ?
+`
+
+func (q *Queries) CountItemsByID(ctx context.Context, id store.ID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countItemsByID, id)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countItemsByNameKey = `-- name: CountItemsByNameKey :one
+SELECT COUNT(*) FROM items WHERE space_id = ? AND parent_id = ? AND name_key = ?
+`
+
+type CountItemsByNameKeyParams struct {
+	SpaceID  store.ID
+	ParentID *store.ID
+	NameKey  sql.NullString
+}
+
+func (q *Queries) CountItemsByNameKey(ctx context.Context, arg CountItemsByNameKeyParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countItemsByNameKey, arg.SpaceID, arg.ParentID, arg.NameKey)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const createItem = `-- name: CreateItem :exec
+INSERT INTO items (id, space_id, parent_id, name, name_key, original_name, kind, rev, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+`
+
+type CreateItemParams struct {
+	ID           store.ID
+	SpaceID      store.ID
+	ParentID     *store.ID
+	Name         string
+	NameKey      sql.NullString
+	OriginalName sql.NullString
+	Kind         store.ItemKind
+	Rev          int64
+	CreatedAt    int64
+}
+
+func (q *Queries) CreateItem(ctx context.Context, arg CreateItemParams) error {
+	_, err := q.db.ExecContext(ctx, createItem,
+		arg.ID,
+		arg.SpaceID,
+		arg.ParentID,
+		arg.Name,
+		arg.NameKey,
+		arg.OriginalName,
+		arg.Kind,
+		arg.Rev,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const deletePendingOp = `-- name: DeletePendingOp :exec
+DELETE FROM pending_ops WHERE id = ?
+`
+
+func (q *Queries) DeletePendingOp(ctx context.Context, id store.ID) error {
+	_, err := q.db.ExecContext(ctx, deletePendingOp, id)
+	return err
+}
+
 const findSession = `-- name: FindSession :one
 SELECT u.id AS user_id, u.name AS user_name, d.id AS device_id, d.name AS device_name
 FROM access_tokens a
@@ -44,6 +145,157 @@ func (q *Queries) FindSession(ctx context.Context, arg FindSessionParams) (FindS
 	return i, err
 }
 
+const getItem = `-- name: GetItem :one
+SELECT id, space_id, parent_id, name, name_key, original_name, kind, rev, created_at
+FROM items
+WHERE space_id = ? AND id = ? AND deleted_at IS NULL
+`
+
+type GetItemParams struct {
+	SpaceID store.ID
+	ID      store.ID
+}
+
+type GetItemRow struct {
+	ID           store.ID
+	SpaceID      store.ID
+	ParentID     *store.ID
+	Name         string
+	NameKey      sql.NullString
+	OriginalName sql.NullString
+	Kind         store.ItemKind
+	Rev          int64
+	CreatedAt    int64
+}
+
+func (q *Queries) GetItem(ctx context.Context, arg GetItemParams) (GetItemRow, error) {
+	row := q.db.QueryRowContext(ctx, getItem, arg.SpaceID, arg.ID)
+	var i GetItemRow
+	err := row.Scan(
+		&i.ID,
+		&i.SpaceID,
+		&i.ParentID,
+		&i.Name,
+		&i.NameKey,
+		&i.OriginalName,
+		&i.Kind,
+		&i.Rev,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getSpace = `-- name: GetSpace :one
+SELECT s.id, s.name, s.root_item_id, s.rev, s.windows_names, m.role
+FROM spaces s
+JOIN space_members m ON m.space_id = s.id
+WHERE m.user_id = ? AND s.id = ?
+`
+
+type GetSpaceParams struct {
+	UserID store.ID
+	ID     store.ID
+}
+
+type GetSpaceRow struct {
+	ID           store.ID
+	Name         string
+	RootItemID   store.ID
+	Rev          int64
+	WindowsNames store.WindowsNames
+	Role         store.Role
+}
+
+func (q *Queries) GetSpace(ctx context.Context, arg GetSpaceParams) (GetSpaceRow, error) {
+	row := q.db.QueryRowContext(ctx, getSpace, arg.UserID, arg.ID)
+	var i GetSpaceRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.RootItemID,
+		&i.Rev,
+		&i.WindowsNames,
+		&i.Role,
+	)
+	return i, err
+}
+
+const getSpaceRev = `-- name: GetSpaceRev :one
+SELECT rev FROM spaces WHERE id = ?
+`
+
+func (q *Queries) GetSpaceRev(ctx context.Context, id store.ID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, getSpaceRev, id)
+	var rev int64
+	err := row.Scan(&rev)
+	return rev, err
+}
+
+const listChildren = `-- name: ListChildren :many
+SELECT id, space_id, parent_id, name, name_key, original_name, kind, rev, created_at
+FROM items
+WHERE space_id = ? AND parent_id = ? AND name_key > ? AND deleted_at IS NULL
+ORDER BY name_key
+LIMIT ?
+`
+
+type ListChildrenParams struct {
+	SpaceID  store.ID
+	ParentID *store.ID
+	NameKey  sql.NullString
+	Limit    int64
+}
+
+type ListChildrenRow struct {
+	ID           store.ID
+	SpaceID      store.ID
+	ParentID     *store.ID
+	Name         string
+	NameKey      sql.NullString
+	OriginalName sql.NullString
+	Kind         store.ItemKind
+	Rev          int64
+	CreatedAt    int64
+}
+
+func (q *Queries) ListChildren(ctx context.Context, arg ListChildrenParams) ([]ListChildrenRow, error) {
+	rows, err := q.db.QueryContext(ctx, listChildren,
+		arg.SpaceID,
+		arg.ParentID,
+		arg.NameKey,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListChildrenRow
+	for rows.Next() {
+		var i ListChildrenRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SpaceID,
+			&i.ParentID,
+			&i.Name,
+			&i.NameKey,
+			&i.OriginalName,
+			&i.Kind,
+			&i.Rev,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listIdentities = `-- name: ListIdentities :many
 SELECT user_id, provider_id, subject, display FROM identities ORDER BY linked_at, issuer, subject
 `
@@ -69,6 +321,86 @@ func (q *Queries) ListIdentities(ctx context.Context) ([]ListIdentitiesRow, erro
 			&i.ProviderID,
 			&i.Subject,
 			&i.Display,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPendingOps = `-- name: ListPendingOps :many
+SELECT id, space_id, kind, payload, created_at FROM pending_ops ORDER BY created_at, id
+`
+
+func (q *Queries) ListPendingOps(ctx context.Context) ([]PendingOp, error) {
+	rows, err := q.db.QueryContext(ctx, listPendingOps)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PendingOp
+	for rows.Next() {
+		var i PendingOp
+		if err := rows.Scan(
+			&i.ID,
+			&i.SpaceID,
+			&i.Kind,
+			&i.Payload,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSpaces = `-- name: ListSpaces :many
+SELECT s.id, s.name, s.root_item_id, s.rev, s.windows_names, m.role
+FROM spaces s
+JOIN space_members m ON m.space_id = s.id
+WHERE m.user_id = ?
+ORDER BY s.created_at, s.id
+`
+
+type ListSpacesRow struct {
+	ID           store.ID
+	Name         string
+	RootItemID   store.ID
+	Rev          int64
+	WindowsNames store.WindowsNames
+	Role         store.Role
+}
+
+func (q *Queries) ListSpaces(ctx context.Context, userID store.ID) ([]ListSpacesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSpaces, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSpacesRow
+	for rows.Next() {
+		var i ListSpacesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.RootItemID,
+			&i.Rev,
+			&i.WindowsNames,
+			&i.Role,
 		); err != nil {
 			return nil, err
 		}
