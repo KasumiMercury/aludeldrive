@@ -1,5 +1,5 @@
-# syntax=docker/dockerfile:1
-FROM golang:1.27.5 AS build
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+FROM golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -8,7 +8,7 @@ ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/aludel ./cmd/aludel \
   && install -d -m 0700 /out/data
 
-FROM gcr.io/distroless/static-debian12:nonroot AS migrate
+FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab AS migrate
 COPY --from=build /out/aludel /aludel
 COPY --from=build --chown=nonroot:nonroot /out/data /data
 WORKDIR /
