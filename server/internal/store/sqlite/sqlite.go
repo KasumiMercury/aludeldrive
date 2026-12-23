@@ -1,0 +1,108 @@
+package sqlite
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"net/url"
+	"os"
+	"path/filepath"
+	"time"
+
+	_ "modernc.org/sqlite"
+
+	"github.com/KasumiMercury/aludeldrive/server/internal/store"
+	"github.com/KasumiMercury/aludeldrive/server/internal/store/sqlite/db"
+)
+
+type Store struct {
+	db      *sql.DB
+	queries *db.Queries
+}
+
+var _ store.Store = (*Store)(nil)
+
+func Open(path string) (*Store, error) {
+	if err := prepareSchema(path); err != nil {
+		return nil, err
+	}
+
+	conn, err := openDB(path)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Store{db: conn, queries: db.New(conn)}, nil
+}
+
+func (s *Store) Close() error {
+	return s.db.Close()
+}
+
+func (s *Store) FindSession(ctx context.Context, token store.TokenHash, now time.Time) (store.Session, error) {
+	row, err := s.queries.FindSession(ctx, db.FindSessionParams{TokenHash: token, ExpiresAt: now.UnixMilli()})
+	if errors.Is(err, sql.ErrNoRows) {
+		return store.Session{}, store.ErrNotFound
+	}
+
+	if err != nil {
+		return store.Session{}, fmt.Errorf("find session: %w", err)
+	}
+
+	return store.Session(row), nil
+}
+
+func (s *Store) ListUsers(ctx context.Context) ([]store.User, error) {
+	rows, err := s.queries.ListUsers(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list users: %w", err)
+	}
+
+	identities, err := s.queries.ListIdentities(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list identities: %w", err)
+	}
+
+	byUser := make(map[store.ID][]store.Identity)
+	for _, i := range identities {
+		byUser[i.UserID] = append(byUser[i.UserID], store.Identity{
+			ProviderID: i.ProviderID,
+			Subject:    i.Subject,
+			Display:    i.Display.String,
+		})
+	}
+
+	users := make([]store.User, 0, len(rows))
+	for _, r := range rows {
+		users = append(users, store.User{ID: r.ID, Name: r.Name, Identities: byUser[r.ID]})
+	}
+
+	return users, nil
+}
+
+func openDB(path string) (*sql.DB, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil, fmt.Errorf("resolve database path: %w", err)
+	}
+
+	f, err := os.OpenFile(abs, os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return nil, fmt.Errorf("open database: %w", err)
+	}
+
+	if err := f.Close(); err != nil {
+		return nil, fmt.Errorf("open database: %w", err)
+	}
+
+	dsn := "file:" + url.PathEscape(abs) +
+		"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)"
+
+	conn, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, fmt.Errorf("open database: %w", err)
+	}
+
+	return conn, nil
+}

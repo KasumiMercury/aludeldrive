@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package aludel.v1;
+
+service SessionService {
+  rpc WhoAmI(WhoAmIRequest) returns (WhoAmIResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message User {
+  string id = 1;
+  string name = 2;
+}
+
+message Device {
+  string id = 1;
+  string name = 2;
+}
+
+message WhoAmIRequest {}
+
+message WhoAmIResponse {
+  User user = 1;
+  Device device = 2;
+}

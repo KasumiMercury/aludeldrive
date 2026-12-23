@@ -40,6 +40,15 @@ func TestLoad(t *testing.T) {
 		t.Fatal("cert_file without key_file accepted")
 	}
 
+	cfg, err = Load(write("data.yaml", "data_dir: /srv/aludel\n"))
+	if err != nil || cfg.DataDir != "/srv/aludel" {
+		t.Fatalf("data_dir override = %+v, %v", cfg, err)
+	}
+
+	if _, err := Load(write("data-empty.yaml", "data_dir: \"\"\n")); err == nil {
+		t.Fatal("empty data_dir accepted")
+	}
+
 	if _, err := Load(filepath.Join(dir, "missing.yaml")); err == nil {
 		t.Fatal("missing file accepted")
 	}
